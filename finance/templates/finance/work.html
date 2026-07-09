@@ -1,0 +1,60 @@
+{% extends 'finance/base.html' %}
+{% load money %}
+{% block title %}Ishxonalarim{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Ishxonalarim</h1>
+    <p class="page-sub">Bir nechta ishxona yaratib, har birida alohida hisob-kitob yuritishingiz mumkin</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{% url 'ishxona_yaratish' %}">+ Yangi ishxona</a>
+  </div>
+</div>
+
+{% if workplaces %}
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+  {% for item in workplaces %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div>
+        <a href="{% url 'ishxona_detail' item.wp.pk %}" style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text)">{{ item.wp.name }}</a>
+        <div class="stat-hint">{{ item.count }} ta yozuv</div>
+      </div>
+      <span style="font-size:22px">🏢</span>
+    </div>
+    <div style="margin:14px 0 16px;display:grid;gap:5px">
+      {% for t in item.totals %}
+        <div style="font-size:13.5px;display:flex;justify-content:space-between">
+          <span style="color:var(--muted)">Qoldiq ({{ t.label }}):</span>
+          {% if t.remaining > 0 %}
+            <span class="amount neg">{{ t.remaining|money }} {{ t.label }}</span>
+          {% else %}
+            <span class="badge badge-green">To‘langan</span>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div style="font-size:13.5px;color:var(--muted)">Hali yozuv kiritilmagan</div>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-primary btn-sm" href="{% url 'ishxona_detail' item.wp.pk %}">Ochish →</a>
+      <a class="btn btn-sm" href="{% url 'ishxona_sozlamalar' item.wp.pk %}">⚙ Sozlamalar</a>
+      <form method="post" action="{% url 'ishxona_ochirish' item.wp.pk %}" onsubmit="return confirm('«{{ item.wp.name|escapejs }}» va uning BARCHA yozuvlari o‘chiriladi. Davom etilsinmi?')">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm btn-danger" type="submit">O‘chirish</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="big">🏢</div>
+    Hali ishxona yaratilmagan. «+ Yangi ishxona» tugmasi orqali birinchisini yarating —
+    keyin ichida hisob-kitob yozuvlarini yuritasiz.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

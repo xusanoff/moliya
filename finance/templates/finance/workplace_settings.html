@@ -1,0 +1,119 @@
+{% extends 'finance/base.html' %}
+{% block title %}{{ wp.name }} — Sozlamalar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="page-sub" style="margin:0 0 4px"><a href="{% url 'ishxona_detail' wp.pk %}" style="color:var(--muted)">← {{ wp.name }}</a></p>
+    <h1 class="page-title">⚙ Sozlamalar</h1>
+    <p class="page-sub">Kataklarni kasbingizga moslang: qo‘shing, nomini o‘zgartiring yoki o‘chiring.
+    <strong>Narx, Valyuta va Sana</strong> doim mavjud bo‘ladi — ularni o‘zgartirib bo‘lmaydi.</p>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">
+
+  <div class="card">
+    <h3 style="font-family:var(--font-display);font-size:16px;margin-bottom:14px">Ishxona nomi</h3>
+    <form method="post" action="{% url 'ishxona_nom' wp.pk %}" style="display:flex;gap:8px">
+      {% csrf_token %}
+      <input type="text" name="name" value="{{ wp.name }}" maxlength="150" required
+             style="flex:1;padding:10px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:14px">
+      <button class="btn btn-primary btn-sm" type="submit">Saqlash</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="font-family:var(--font-display);font-size:16px;margin-bottom:14px">Kataklar</h3>
+
+    {% for cf in fields %}
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:flex-start">
+      <form method="post" action="{% url 'katak_nomlash' cf.pk %}" style="display:grid;gap:6px;flex:1">
+        {% csrf_token %}
+        <div style="display:flex;gap:8px">
+          <input type="text" name="name" value="{{ cf.name }}" maxlength="100" required
+                 style="flex:1;padding:9px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:14px">
+          <button class="btn btn-sm" type="submit" title="Saqlash">✓</button>
+        </div>
+        <input type="text" name="options" value="{% for o in cf.options %}{{ o }}{% if not forloop.last %}, {% endif %}{% endfor %}"
+               placeholder="Tanlov qiymatlari (ixtiyoriy): Avans, Kelishilgan, m2 ga"
+               style="padding:8px 13px;border-radius:10px;border:1px dashed var(--border);background:var(--surface);color:var(--muted);font-family:var(--font-body);font-size:12.5px">
+      </form>
+      <form method="post" action="{% url 'katak_ochirish' cf.pk %}" onsubmit="return confirm('«{{ cf.name|escapejs }}» katagi o‘chirilsinmi? Yozuvlardagi shu katak qiymatlari ko‘rinmay qoladi.')">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm btn-danger" type="submit">O‘chirish</button>
+      </form>
+    </div>
+    {% empty %}
+    <p style="color:var(--muted);font-size:14px;margin-bottom:12px">Hozircha kataklar yo‘q — quyidan qo‘shing.</p>
+    {% endfor %}
+
+    <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
+      <form method="post" action="{% url 'katak_qoshish' wp.pk %}" style="display:grid;gap:6px">
+        {% csrf_token %}
+        <div style="display:flex;gap:8px">
+          <input type="text" name="name" placeholder="Yangi katak nomi, masalan: To‘lov turi" maxlength="100" required
+                 style="flex:1;padding:10px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:14px">
+          <button class="btn btn-primary btn-sm" type="submit">+ Qo‘shish</button>
+        </div>
+        <input type="text" name="options" placeholder="Tanlov qiymatlari (ixtiyoriy, vergul bilan): Avans, Kelishilgan, m2 ga"
+               style="padding:8px 13px;border-radius:10px;border:1px dashed var(--border);background:var(--surface);color:var(--muted);font-family:var(--font-body);font-size:12.5px">
+      </form>
+      <p class="stat-hint" style="margin-top:8px">Qiymatlar yozilsa, katak formada tanlov (select) bo‘lib chiqadi; bo‘sh qolsa — oddiy matn katagi.</p>
+    </div>
+
+    <p class="stat-hint" style="margin-top:12px">Doim mavjud kataklar: <span class="badge badge-muted">To‘lov summasi</span> <span class="badge badge-muted">Valyuta</span> <span class="badge badge-muted">To‘langan summa</span> <span class="badge badge-muted">Sana</span></p>
+  </div>
+
+  <div class="card" style="grid-column:1 / -1">
+    <h3 style="font-family:var(--font-display);font-size:16px;margin-bottom:6px">📐 Formulalar (Excel uslubida)</h3>
+    <p class="stat-hint" style="margin-bottom:14px">Ikkita katakni tanlab matematik amal belgilang — natija jadvalda va kiritish formasida avtomatik hisoblanadi. Raqam bo‘lmagan qiymat 0 deb olinadi.</p>
+
+    {% for f in formulas %}
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
+      <form method="post" action="{% url 'formula_yangilash' f.pk %}" style="display:flex;gap:8px;flex:1;flex-wrap:wrap;align-items:center">
+        {% csrf_token %}
+        <input type="text" name="name" value="{{ f.name }}" maxlength="100" required placeholder="Ustun nomi"
+               style="width:160px;padding:9px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:14px">
+        <span style="color:var(--muted);font-weight:700">=</span>
+        <select name="operand_a" required style="padding:9px 10px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:13.5px">
+          {% for opt in operand_choices %}<option value="{{ opt.0 }}" {% if opt.0 == f.operand_a %}selected{% endif %}>{{ opt.1 }}</option>{% endfor %}
+        </select>
+        <select name="operator" required style="padding:9px 10px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:13.5px">
+          {% for op in operators %}<option value="{{ op.0 }}" {% if op.0 == f.operator %}selected{% endif %}>{{ op.1 }}</option>{% endfor %}
+        </select>
+        <select name="operand_b" required style="padding:9px 10px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:13.5px">
+          {% for opt in operand_choices %}<option value="{{ opt.0 }}" {% if opt.0 == f.operand_b %}selected{% endif %}>{{ opt.1 }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm" type="submit" title="Saqlash">✓</button>
+      </form>
+      <form method="post" action="{% url 'formula_ochirish' f.pk %}" onsubmit="return confirm('«{{ f.name|escapejs }}» formulasi o‘chirilsinmi?')">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm btn-danger" type="submit">O‘chirish</button>
+      </form>
+    </div>
+    {% empty %}
+    <p style="color:var(--muted);font-size:14px;margin-bottom:12px">Hozircha formulalar yo‘q.</p>
+    {% endfor %}
+
+    <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
+      <form method="post" action="{% url 'formula_qoshish' wp.pk %}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        {% csrf_token %}
+        <input type="text" name="name" maxlength="100" required placeholder="Ustun nomi, masalan: Jami"
+               style="width:180px;padding:10px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:14px">
+        <span style="color:var(--muted);font-weight:700">=</span>
+        <select name="operand_a" required style="padding:10px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:13.5px">
+          {% for opt in operand_choices %}<option value="{{ opt.0 }}">{{ opt.1 }}</option>{% endfor %}
+        </select>
+        <select name="operator" required style="padding:10px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:13.5px">
+          {% for op in operators %}<option value="{{ op.0 }}">{{ op.1 }}</option>{% endfor %}
+        </select>
+        <select name="operand_b" required style="padding:10px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-body);font-size:13.5px">
+          {% for opt in operand_choices %}<option value="{{ opt.0 }}">{{ opt.1 }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">+ Formula qo‘shish</button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

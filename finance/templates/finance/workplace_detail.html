@@ -1,0 +1,76 @@
+{% extends 'finance/base.html' %}
+{% load money %}
+{% block title %}{{ wp.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="page-sub" style="margin:0 0 4px"><a href="{% url 'ishxona' %}" style="color:var(--muted)">← Ishxonalarim</a></p>
+    <h1 class="page-title">{{ wp.name }}</h1>
+    <p class="page-sub">
+      {% for t in totals %}
+        To‘lanishi kerak: <span class="amount">{{ t.due|money }} {{ t.label }}</span> ·
+        To‘landi: <span class="amount pos">{{ t.paid|money }} {{ t.label }}</span> ·
+        Qoldiq: {% if t.remaining > 0 %}<span class="amount neg">{{ t.remaining|money }} {{ t.label }}</span>{% else %}<span class="amount pos">0 {{ t.label }}</span>{% endif %}
+        {% if not forloop.last %}<br>{% endif %}
+      {% empty %}Hali yozuv kiritilmagan{% endfor %}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{% url 'ishxona_sozlamalar' wp.pk %}">⚙ Sozlamalar</a>
+    <a class="btn" href="{% url 'pdf_ishxona' wp.pk %}">⬇ PDF yuklab olish</a>
+    <a class="btn btn-primary" href="{% url 'work_add' wp.pk %}">+ Yozuv qo‘shish</a>
+  </div>
+</div>
+
+<div class="card table-card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr>
+        {% for cf in fields %}<th>{{ cf.name }}</th>{% endfor %}
+        {% for fh in fheads %}<th style="text-align:right" title="{{ fh.expr }}">📐 {{ fh.f.name }}</th>{% endfor %}
+        <th style="text-align:right">To‘lov summasi</th>
+        <th style="text-align:right">To‘landi</th>
+        <th style="text-align:right">Qoldiq</th>
+        <th>Sana</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for val in row.values %}
+          <td {% if forloop.first %}style="font-weight:700"{% else %}style="color:var(--muted)"{% endif %}>{{ val|default:"—" }}</td>
+        {% endfor %}
+        {% for fv in row.fvals %}<td style="text-align:right"><span class="amount" style="color:var(--gold)">{{ fv }}</span></td>{% endfor %}
+        <td style="text-align:right"><span class="amount">{{ row.e.price|money }} {{ row.e.get_currency_display }}</span></td>
+        <td style="text-align:right"><span class="amount pos">{{ row.e.paid_amount|money }} {{ row.e.get_currency_display }}</span></td>
+        <td style="text-align:right">
+          {% if row.e.is_fully_paid %}
+            <span class="badge badge-green">To‘langan</span>
+          {% else %}
+            <span class="amount neg">{{ row.e.remaining|money }} {{ row.e.get_currency_display }}</span>
+          {% endif %}
+        </td>
+        <td>{{ row.e.date|date:"d.m.Y" }}</td>
+        <td>
+          <div class="row-actions">
+            <a class="btn btn-sm" href="{% url 'work_edit' row.e.pk %}">Tahrirlash</a>
+            <form method="post" action="{% url 'work_delete' row.e.pk %}" onsubmit="return confirm('Yozuv o‘chirilsinmi?')">
+              {% csrf_token %}
+              <button class="btn btn-ghost btn-sm btn-danger" type="submit">O‘chirish</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="big">📐</div>
+    Hali yozuvlar yo‘q. «+ Yozuv qo‘shish» orqali birinchi hisob-kitobni kiriting.
+    Kataklarni <a href="{% url 'ishxona_sozlamalar' wp.pk %}" style="color:var(--green)">Sozlamalar</a>da o‘zingizga moslashingiz mumkin.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

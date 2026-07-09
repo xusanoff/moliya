@@ -1,0 +1,177 @@
+{% extends 'finance/base.html' %}
+{% load money %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Assalomu alaykum, {{ request.user.username }} 👋</h1>
+    <p class="page-sub">Moliyaviy holatingizning umumiy ko‘rinishi</p>
+  </div>
+</div>
+
+{% if due_debts %}
+<div class="reminders">
+  {% for d in due_debts %}
+  <div class="reminder">
+    <div class="reminder-icon">⏰</div>
+    <div>
+      <strong>Eslatma — muddat keldi{% if d.days_left < 0 %} ({{ d.days_left|slice:"1:" }}{{ d.days_left }} kun o‘tib ketdi){% endif %}!</strong>
+      <p>{{ d.display_reminder }}</p>
+      <small>{{ d.person }} · {{ d.amount|money }} {{ d.get_currency_display }} · muddat: {{ d.due_date|date:"d.m.Y" }}
+        {% if d.direction == 'berganman' %}· <a href="{% url 'mendan_qarzdorlar' %}" style="color:var(--gold)">bo‘limga o‘tish →</a>
+        {% else %}· <a href="{% url 'qarzlarim' %}" style="color:var(--gold)">bo‘limga o‘tish →</a>{% endif %}
+      </small>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if upcoming %}
+<div class="reminders">
+  {% for d in upcoming %}
+  <div class="reminder upcoming">
+    <div class="reminder-icon">📅</div>
+    <div>
+      <strong style="color:var(--text)">Yaqinlashmoqda — {{ d.days_left }} kun qoldi</strong>
+      <p>{{ d.display_reminder }}</p>
+      <small>Muddat: {{ d.due_date|date:"d.m.Y" }}</small>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grid stats-grid">
+  <div class="card balance-card">
+    <div class="stat-label">Balans</div>
+    {% for r in balans_list %}<div class="stat-line {% if r.total >= 0 %}pos{% else %}neg{% endif %}" style="color:{% if r.total >= 0 %}var(--green){% else %}var(--red){% endif %};font-size:20px">{{ r.total|money }} {{ r.label }}</div>{% empty %}<div class="stat-line" style="color:var(--green);font-size:20px">0 so‘m</div>{% endfor %}
+    <div class="stat-hint">Kirim − Chiqim + Ishxona to‘lovlari</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Jami kirim</div>
+    {% for r in kirim_list %}<div class="stat-line" style="color:var(--green)">+{{ r.total|money }} {{ r.label }}</div>{% empty %}<div class="stat-line" style="color:var(--green)">0 so‘m</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="stat-label">Jami chiqim</div>
+    {% for r in chiqim_list %}<div class="stat-line" style="color:var(--red)">−{{ r.total|money }} {{ r.label }}</div>{% empty %}<div class="stat-line" style="color:var(--red)">0 so‘m</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="stat-label">Qarzlarim</div>
+    {% for r in qarzlarim_list %}<div class="stat-line" style="color:var(--red)">{{ r.total|money }} {{ r.label }}</div>{% empty %}<div class="stat-line" style="color:var(--red)">0 so‘m</div>{% endfor %}
+    <div class="stat-hint">to‘lashim kerak</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Mendan qarzi borlar</div>
+    {% for r in haqlarim_list %}<div class="stat-line" style="color:var(--gold)">{{ r.total|money }} {{ r.label }}</div>{% empty %}<div class="stat-line" style="color:var(--gold)">0 so‘m</div>{% endfor %}
+    <div class="stat-hint">qaytarilishi kerak</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Ishxona daromadi</div>
+    {% for r in work_list %}<div class="stat-line" style="color:var(--green)">{{ r.total|money }} {{ r.label }}</div>{% empty %}<div class="stat-line" style="color:var(--green)">0 so‘m</div>{% endfor %}
+    <div class="stat-hint"><a href="{% url 'ishxona' %}" style="color:var(--green)">bo‘limga o‘tish →</a></div>
+  </div>
+</div>
+
+<div class="grid charts-grid">
+  <div class="card chart-card">
+    <h3>So‘nggi 6 oy: kirim va chiqim (so‘mda)</h3>
+    <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+  </div>
+  <div class="card chart-card">
+    <h3>Joriy oy chiqimlari (so‘mda)</h3>
+    {% if cat_data != '[]' %}
+      <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+    {% else %}
+      <div class="empty-chart">Bu oyda hali chiqim kiritilmagan</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid charts-grid">
+  <div class="card table-card">
+    <h3 style="font-family:var(--font-display);font-size:16px;padding:16px 18px 4px">So‘nggi tranzaksiyalar</h3>
+    {% if recent %}
+    <table>
+      <thead><tr><th>Sana</th><th>Kategoriya</th><th style="text-align:right">Summa</th></tr></thead>
+      <tbody>
+        {% for t in recent %}
+        <tr>
+          <td>{{ t.date|date:"d.m.Y" }}</td>
+          <td>{{ t.category }}{% if t.note %} <span style="color:var(--muted)">· {{ t.note }}</span>{% endif %}</td>
+          <td style="text-align:right"><span class="amount {% if t.type == 'kirim' %}pos{% else %}neg{% endif %}">{% if t.type == 'kirim' %}+{% else %}−{% endif %}{{ t.amount|money }} {{ t.get_currency_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><div class="big">🗒️</div>Hali yozuvlar yo‘q — <a href="{% url 'transaction_add' 'kirim' %}" style="color:var(--green)">birinchi kirimni qo‘shing</a></div>
+    {% endif %}
+  </div>
+  <div class="card chart-card">
+    <h3>Qarz balansi (so‘mda)</h3>
+    <div class="chart-wrap"><canvas id="debtChart"></canvas></div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const css = getComputedStyle(document.documentElement);
+const C = {
+  green: css.getPropertyValue('--green').trim(),
+  red: css.getPropertyValue('--red').trim(),
+  gold: css.getPropertyValue('--gold').trim(),
+  muted: css.getPropertyValue('--muted').trim(),
+  grid: css.getPropertyValue('--chart-grid').trim(),
+  surface: css.getPropertyValue('--surface').trim(),
+};
+Chart.defaults.font.family = "'Manrope', sans-serif";
+Chart.defaults.color = C.muted;
+
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels|safe }},
+    datasets: [
+      { label: 'Kirim', data: {{ chart_kirim|safe }}, backgroundColor: C.green, borderRadius: 6, maxBarThickness: 26 },
+      { label: 'Chiqim', data: {{ chart_chiqim|safe }}, backgroundColor: C.red, borderRadius: 6, maxBarThickness: 26 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { usePointStyle: true, pointStyleWidth: 10 } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: C.grid }, ticks: { callback: v => v.toLocaleString('en-US') } }
+    }
+  }
+});
+
+const catData = {{ cat_data|safe }};
+if (catData.length) {
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ cat_labels|safe }},
+      datasets: [{ data: catData, backgroundColor: ['#0F8C62','#C4942C','#CE4A40','#3E7FBF','#7B5FC0','#C05F97','#3EA695','#8FA046'], borderColor: C.surface, borderWidth: 3 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right', labels: { usePointStyle: true, pointStyleWidth: 10, boxHeight: 7 } } } }
+  });
+}
+
+new Chart(document.getElementById('debtChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Qarzlarim', 'Mendan qarzi borlar'],
+    datasets: [{ data: {{ debt_compare|safe }}, backgroundColor: [C.red, C.gold], borderRadius: 8, maxBarThickness: 60 }]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { grid: { color: C.grid }, ticks: { callback: v => v.toLocaleString('en-US') } }, y: { grid: { display: false } } }
+  }
+});
+</script>
+{% endblock %}

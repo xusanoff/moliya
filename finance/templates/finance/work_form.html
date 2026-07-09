@@ -1,0 +1,84 @@
+{% extends 'finance/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-sub">Kataklar «Sozlamalar» bo‘limida o‘zgartiriladi · Qoldiq = To‘lov summasi − To‘langan</p>
+  </div>
+</div>
+<div class="card form-card">
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+      {% for err in field.errors %}<div class="error">{{ err }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="card" style="padding:14px 16px;margin-bottom:6px;background:var(--green-soft);border-color:rgba(15,140,98,.3);box-shadow:none">
+      <div class="stat-label">Qoldiq (avtomatik)</div>
+      <div class="stat-line" style="color:var(--green)"><span id="remainingPreview">0</span></div>
+      <div id="formulaPreviews" style="margin-top:8px;display:grid;gap:4px"></div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Saqlash</button>
+      <a class="btn btn-ghost" href="{% if wp %}{% url 'ishxona_detail' wp.pk %}{% else %}{% url 'ishxona' %}{% endif %}">Bekor qilish</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const FORMULAS = {{ formulas_json|default:"[]"|safe }};
+  const form = document.querySelector('.form-card form');
+  const price = document.getElementById('id_price');
+  const paid = document.getElementById('id_paid_amount');
+  const remOut = document.getElementById('remainingPreview');
+  const fWrap = document.getElementById('formulaPreviews');
+
+  function num(v) { return parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')) || 0; }
+  function operand(key) {
+    if (key === 'price') return num(price.value);
+    if (key === 'paid_amount') return num(paid.value);
+    if (key === 'remaining') return num(price.value) - num(paid.value);
+    const el = document.getElementById('id_' + key);  // id_cf_<id> (input yoki select)
+    return el ? num(el.value) : 0;
+  }
+  function fmt(v) { return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+
+  // Formula ko'rsatkichlarini yaratamiz
+  const outs = FORMULAS.map(function (f) {
+    const row = document.createElement('div');
+    row.style.cssText = 'font-size:13.5px;display:flex;justify-content:space-between;gap:10px';
+    row.innerHTML = '<span style="color:var(--muted)">📐 ' + f.name + ':</span>' +
+                    '<span class="amount" style="color:var(--gold)">0</span>';
+    fWrap.appendChild(row);
+    return row.querySelector('.amount');
+  });
+
+  function upd() {
+    const rem = num(price.value) - num(paid.value);
+    remOut.textContent = fmt(rem);
+    remOut.parentElement.style.color = rem > 0 ? 'var(--red)' : 'var(--green)';
+    FORMULAS.forEach(function (f, i) {
+      const a = operand(f.a), b = operand(f.b);
+      let r = 0;
+      if (f.op === '+') r = a + b;
+      else if (f.op === '-') r = a - b;
+      else if (f.op === '*') r = a * b;
+      else if (f.op === '/') r = b ? a / b : 0;
+      outs[i].textContent = fmt(r);
+    });
+  }
+  form.addEventListener('input', upd);
+  form.addEventListener('change', upd);
+  upd();
+})();
+</script>
+{% endblock %}

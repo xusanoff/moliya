@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ro‘yxatdan o‘tish · Moliya</title>
+  <script>
+    // Sahifa chizilishidan OLDIN saqlangan rejimni qo'llash (miltillashning oldini oladi)
+    (function () {
+      if (localStorage.getItem('moliya-theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'finance/style.css' %}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="brand"><div class="brand-mark">M</div><div class="brand-name">Moliya</div></div>
+    <h1>Ro‘yxatdan o‘tish</h1>
+    <p class="page-sub">Bir daqiqada hisob yarating</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{% if field.name == 'username' %}Foydalanuvchi nomi{% elif field.name == 'password1' %}Parol{% else %}Parolni tasdiqlang{% endif %}</label>
+          {{ field }}
+          {% for err in field.errors %}<div class="error">{{ err }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Hisob yaratish</button>
+    </form>
+    <p class="auth-alt">Hisobingiz bormi? <a href="{% url 'login' %}">Kirish</a></p>
+  </div>
+</div>
+<style>.auth-card input{width:100%;padding:11px 14px;border-radius:11px;font-size:14.5px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-family:var(--font-body)}.auth-card input:focus{outline:none;border-color:var(--green)}</style>
+<button type="button" class="theme-toggle icon-only auth-theme-toggle" onclick="toggleTheme()">🌙</button>
+<script>
+function toggleTheme() {
+  var h = document.documentElement;
+  var isDark = h.getAttribute('data-theme') === 'dark';
+  if (isDark) { h.removeAttribute('data-theme'); localStorage.setItem('moliya-theme', 'light'); }
+  else { h.setAttribute('data-theme', 'dark'); localStorage.setItem('moliya-theme', 'dark'); }
+  updateThemeButtons();
+}
+function updateThemeButtons() {
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.querySelectorAll('.theme-toggle').forEach(function (b) {
+    b.innerHTML = b.classList.contains('icon-only')
+      ? (isDark ? '☀️' : '🌙')
+      : (isDark ? '☀️ Light rejim' : '🌙 Dark rejim');
+  });
+}
+document.addEventListener('DOMContentLoaded', updateThemeButtons);
+</script>
+</body>
+</html>

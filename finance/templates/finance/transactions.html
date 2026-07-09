@@ -1,0 +1,57 @@
+{% extends 'finance/base.html' %}
+{% load money %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-sub">Jami:
+      {% for r in totals %}<span class="amount {% if tx_type == 'kirim' %}pos{% else %}neg{% endif %}">{{ r.total|money }} {{ r.label }}</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="amount">0 so‘m</span>{% endfor %}
+      · {{ items.count }} ta yozuv
+    </p>
+  </div>
+  <div class="head-actions">
+    {% if tx_type == 'kirim' %}
+      <a class="btn" href="{% url 'pdf_kirimlar' %}">⬇ PDF yuklab olish</a>
+      <a class="btn btn-primary" href="{% url 'transaction_add' 'kirim' %}">+ Kirim qo‘shish</a>
+    {% else %}
+      <a class="btn" href="{% url 'pdf_chiqimlar' %}">⬇ PDF yuklab olish</a>
+      <a class="btn btn-primary" href="{% url 'transaction_add' 'chiqim' %}">+ Chiqim qo‘shish</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card table-card">
+  {% if items %}
+  <table>
+    <thead>
+      <tr><th>Sana</th><th>Kategoriya</th><th>Izoh</th><th style="text-align:right">Summa</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for t in items %}
+      <tr>
+        <td>{{ t.date|date:"d.m.Y" }}</td>
+        <td style="font-weight:700">{{ t.category }}</td>
+        <td style="color:var(--muted)">{{ t.note|default:"—" }}</td>
+        <td style="text-align:right"><span class="amount {% if tx_type == 'kirim' %}pos{% else %}neg{% endif %}">{% if tx_type == 'kirim' %}+{% else %}−{% endif %}{{ t.amount|money }} {{ t.get_currency_display }}</span></td>
+        <td>
+          <div class="row-actions">
+            <a class="btn btn-sm" href="{% url 'transaction_edit' t.pk %}">Tahrirlash</a>
+            <form method="post" action="{% url 'transaction_delete' t.pk %}" onsubmit="return confirm('Yozuv o‘chirilsinmi?')">
+              {% csrf_token %}
+              <button class="btn btn-ghost btn-sm btn-danger" type="submit">O‘chirish</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="big">{% if tx_type == 'kirim' %}💰{% else %}🧾{% endif %}</div>
+    Hali yozuvlar yo‘q. Yuqoridagi tugma orqali birinchi yozuvni qo‘shing.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

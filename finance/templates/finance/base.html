@@ -1,0 +1,142 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Moliya{% endblock %} · Moliya</title>
+  <script>
+    // Sahifa chizilishidan OLDIN saqlangan rejimni qo'llash (miltillashning oldini oladi)
+    (function () {
+      if (localStorage.getItem('moliya-theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'finance/style.css' %}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-name">Moliya</div>
+    </div>
+
+    <div class="nav-label">Umumiy</div>
+    <a class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
+      Bosh sahifa
+    </a>
+
+    <div class="nav-label">Mablag‘lar</div>
+    <a class="nav-item {% if request.resolver_match.url_name == 'kirimlar' %}active{% endif %}" href="{% url 'kirimlar' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      Kirimlar
+    </a>
+    <a class="nav-item {% if request.resolver_match.url_name == 'chiqimlar' %}active{% endif %}" href="{% url 'chiqimlar' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      Chiqimlar
+    </a>
+
+    <div class="nav-label">Qarzlar</div>
+    <a class="nav-item {% if request.resolver_match.url_name == 'qarzlarim' %}active{% endif %}" href="{% url 'qarzlarim' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 00-10 0v2M5 9h14l-1 11H6L5 9z"/></svg>
+      Qarzlarim
+    </a>
+    <a class="nav-item {% if request.resolver_match.url_name == 'mendan_qarzdorlar' %}active{% endif %}" href="{% url 'mendan_qarzdorlar' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 11a4 4 0 10-8 0M4 21v-1a6 6 0 0112 0v1M20 8v6M23 11h-6"/></svg>
+      Mendan qarzi borlar
+    </a>
+
+    <div class="nav-label">Ish</div>
+    <a class="nav-item {% if 'ishxona' in request.resolver_match.url_name or 'work' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'ishxona' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      Ishxona
+    </a>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">{{ request.user.username|first|upper }}</div>
+        <div>
+          <div style="font-weight:700;font-size:14px">{{ request.user.username }}</div>
+          <small><a href="{% url 'logout' %}" onclick="event.preventDefault();document.getElementById('logout-form').submit();">Chiqish</a></small>
+        </div>
+      </div>
+      <form id="logout-form" method="post" action="{% url 'logout' %}" style="display:none">{% csrf_token %}</form>
+      <button type="button" class="theme-toggle" onclick="toggleTheme()">🌙 Dark rejim</button>
+    </div>
+  </aside>
+
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+  <header class="mobile-topbar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-name">Moliya</div>
+    </div>
+    <div class="mobile-user">
+      <button type="button" class="theme-toggle icon-only" onclick="toggleTheme()">🌙</button>
+      <a class="mobile-logout" href="{% url 'logout' %}" onclick="event.preventDefault();document.getElementById('logout-form').submit();">Chiqish</a>
+      <div class="user-avatar">{{ request.user.username|first|upper }}</div>
+    </div>
+  </header>
+
+  <main class="main">
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <nav class="bottom-nav">
+    <a class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
+      <span>Asosiy</span>
+    </a>
+    <a class="{% if request.resolver_match.url_name == 'kirimlar' %}active{% endif %}" href="{% url 'kirimlar' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      <span>Kirimlar</span>
+    </a>
+    <a class="{% if request.resolver_match.url_name == 'chiqimlar' %}active{% endif %}" href="{% url 'chiqimlar' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      <span>Chiqimlar</span>
+    </a>
+    <a class="{% if request.resolver_match.url_name == 'qarzlarim' %}active{% endif %}" href="{% url 'qarzlarim' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 00-10 0v2M5 9h14l-1 11H6L5 9z"/></svg>
+      <span>Qarzlarim</span>
+    </a>
+    <a class="{% if request.resolver_match.url_name == 'mendan_qarzdorlar' %}active{% endif %}" href="{% url 'mendan_qarzdorlar' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 11a4 4 0 10-8 0M4 21v-1a6 6 0 0112 0v1M20 8v6M23 11h-6"/></svg>
+      <span>Qarzdorlar</span>
+    </a>
+    <a class="{% if 'ishxona' in request.resolver_match.url_name or 'work' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'ishxona' %}">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      <span>Ishxona</span>
+    </a>
+  </nav>
+  </div>
+</div>
+<script>
+function toggleTheme() {
+  var h = document.documentElement;
+  var isDark = h.getAttribute('data-theme') === 'dark';
+  if (isDark) { h.removeAttribute('data-theme'); localStorage.setItem('moliya-theme', 'light'); }
+  else { h.setAttribute('data-theme', 'dark'); localStorage.setItem('moliya-theme', 'dark'); }
+  updateThemeButtons();
+}
+function updateThemeButtons() {
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.querySelectorAll('.theme-toggle').forEach(function (b) {
+    b.innerHTML = b.classList.contains('icon-only')
+      ? (isDark ? '☀️' : '🌙')
+      : (isDark ? '☀️ Light rejim' : '🌙 Dark rejim');
+  });
+}
+document.addEventListener('DOMContentLoaded', updateThemeButtons);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

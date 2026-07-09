@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kirish · Moliya</title>
+  <script>
+    // Sahifa chizilishidan OLDIN saqlangan rejimni qo'llash (miltillashning oldini oladi)
+    (function () {
+      if (localStorage.getItem('moliya-theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'finance/style.css' %}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="brand"><div class="brand-mark">M</div><div class="brand-name">Moliya</div></div>
+    <h1>Tizimga kirish</h1>
+    <p class="page-sub">Shaxsiy moliyaviy boshqaruv paneli</p>
+    {% if form.errors %}<div class="flash error">Login yoki parol noto‘g‘ri.</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="id_username">Foydalanuvchi nomi</label>
+        <input type="text" name="username" id="id_username" autofocus required>
+      </div>
+      <div class="field">
+        <label for="id_password">Parol</label>
+        <input type="password" name="password" id="id_password" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Kirish</button>
+    </form>
+    <p class="auth-alt">Hisobingiz yo‘qmi? <a href="{% url 'register' %}">Ro‘yxatdan o‘tish</a></p>
+  </div>
+</div>
+<button type="button" class="theme-toggle icon-only auth-theme-toggle" onclick="toggleTheme()">🌙</button>
+<script>
+function toggleTheme() {
+  var h = document.documentElement;
+  var isDark = h.getAttribute('data-theme') === 'dark';
+  if (isDark) { h.removeAttribute('data-theme'); localStorage.setItem('moliya-theme', 'light'); }
+  else { h.setAttribute('data-theme', 'dark'); localStorage.setItem('moliya-theme', 'dark'); }
+  updateThemeButtons();
+}
+function updateThemeButtons() {
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.querySelectorAll('.theme-toggle').forEach(function (b) {
+    b.innerHTML = b.classList.contains('icon-only')
+      ? (isDark ? '☀️' : '🌙')
+      : (isDark ? '☀️ Light rejim' : '🌙 Dark rejim');
+  });
+}
+document.addEventListener('DOMContentLoaded', updateThemeButtons);
+</script>
+</body>
+</html>

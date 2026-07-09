@@ -1,0 +1,27 @@
+{% extends 'finance/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-sub">Yaratilgach, kataklarni «⚙ Sozlamalar» bo‘limida kasbingizga moslashingiz mumkin</p>
+  </div>
+</div>
+<div class="card form-card">
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+      {% for err in field.errors %}<div class="error">{{ err }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Saqlash</button>
+      <a class="btn btn-ghost" href="{% url 'ishxona' %}">Bekor qilish</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
